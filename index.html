@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vanilla Pong</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="game.js" defer></script>
+  </head>
+  <body>
+    <main id="game-container">
+      <!-- HUD: #ai-score and #player-score show scores; #status-text shows the match status. -->
+      <header id="hud">
+        <span id="ai-score">0</span>
+        <span id="status-text">Press Start</span>
+        <span id="player-score">0</span>
+      </header>
+
+      <!-- Game court rendered by the game script. -->
+      <canvas id="game-canvas" width="480" height="640" aria-label="Pong game court">Your browser does not support HTML5 Canvas.</canvas>
+
+      <!-- Controls: #start-btn starts, #pause-btn pauses, #restart-btn restarts, and #mute-btn toggles sound. -->
+      <div id="controls">
+        <button id="start-btn" type="button">Start</button>
+        <button id="pause-btn" type="button">Pause</button>
+        <button id="restart-btn" type="button">Restart</button>
+        <button id="mute-btn" type="button" aria-pressed="false">Mute</button>
+      </div>
+    </main>
+  </body>
+</html>

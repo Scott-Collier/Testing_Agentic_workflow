@@ -28,4 +28,4 @@ Status legend: `[TODO]` | `[IN PROGRESS]` | `[DONE]`
 
 ## Phase 5: Deployment to GitHub Pages
 - [DONE] 5.1 Push `index.html`, `styles.css`, and `game.js` to the `main` branch of `Testing_Agentic_workflow`.
-- [TODO] 5.2 Enable GitHub Pages in repository settings (deploy from `main` branch, root `/`) and verify the live game URL in the browser.
+- [DONE] 5.2 Enable GitHub Pages in repository settings (deploy from `main` branch, root `/`) and verify the live game URL in the browser.

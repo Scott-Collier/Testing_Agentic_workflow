@@ -16,10 +16,10 @@ Status legend: `[TODO]` | `[IN PROGRESS]` | `[DONE]`
 - [DONE] 2.3 Implement basic computer AI that tracks the ball horizontally at a capped speed with a deadzone so it can still be beaten.
 
 ## Phase 3: Ball Physics and Collisions
-- [TODO] 3.1 Render the ball and move it each frame using delta time (`dt`).
-- [TODO] 3.2 Add left and right wall reflection so the ball bounces cleanly off side boundaries.
-- [TODO] 3.3 Add top and bottom paddle collision detection, prevent ball sticking inside a paddle, and vary bounce angle based on where the ball strikes the paddle.
-- [TODO] 3.4 Increment ball speed slightly on paddle hits up to a defined maximum speed.
+- [DONE] 3.1 Render the ball and move it each frame using delta time (`dt`).
+- [DONE] 3.2 Add left and right wall reflection so the ball bounces cleanly off side boundaries.
+- [DONE] 3.3 Add top and bottom paddle collision detection, prevent ball sticking inside a paddle, and vary bounce angle based on where the ball strikes the paddle.
+- [DONE] 3.4 Increment ball speed slightly on paddle hits up to a defined maximum speed.
 
 ## Phase 4: Scoring, Match States, and Polish
 - [TODO] 4.1 Detect top and bottom out-of-bounds scoring, update player and computer scores, and reset the ball for the next rally.

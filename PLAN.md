@@ -11,9 +11,9 @@ Status legend: `[TODO]` | `[IN PROGRESS]` | `[DONE]`
 - [DONE] 1.3 Create `game.js` with the `state` object and a basic `requestAnimationFrame` loop that clears and renders an empty court.
 
 ## Phase 2: Paddles and Controls
-- [TODO] 2.1 Render the player paddle (bottom) and computer paddle (top) on the canvas.
-- [TODO] 2.2 Wire `ArrowLeft` and `ArrowRight` key listeners to move the player paddle smoothly and clamp it inside the left and right canvas edges.
-- [TODO] 2.3 Implement basic computer AI that tracks the ball horizontally at a capped speed with a deadzone so it can still be beaten.
+- [DONE] 2.1 Render the player paddle (bottom) and computer paddle (top) on the canvas.
+- [DONE] 2.2 Wire `ArrowLeft` and `ArrowRight` key listeners to move the player paddle smoothly and clamp it inside the left and right canvas edges.
+- [DONE] 2.3 Implement basic computer AI that tracks the ball horizontally at a capped speed with a deadzone so it can still be beaten.
 
 ## Phase 3: Ball Physics and Collisions
 - [TODO] 3.1 Render the ball and move it each frame using delta time (`dt`).

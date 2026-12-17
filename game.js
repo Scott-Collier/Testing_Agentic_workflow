@@ -4,6 +4,7 @@
 const CANVAS_WIDTH = 480;
 const CANVAS_HEIGHT = 640;
 const WINNING_SCORE = 7;
+const PADDLE_MARGIN = 20;
 
 // Central game state; later phases will populate gameplay and input behavior.
 const state = {
@@ -53,7 +54,36 @@ function init() {
 
   canvas.width = state.canvas.width;
   canvas.height = state.canvas.height;
+
+  // Center each paddle horizontally and place it the same margin from its edge.
+  state.ai.x = (state.canvas.width - state.ai.width) / 2;
+  state.ai.y = PADDLE_MARGIN;
+  state.player.x = (state.canvas.width - state.player.width) / 2;
+  state.player.y = state.canvas.height - PADDLE_MARGIN - state.player.height;
+
+  window.addEventListener('keydown', handleKeyDown);
+  window.addEventListener('keyup', handleKeyUp);
+  // Clear held keys when the page loses focus so the paddle cannot get stuck moving.
+  window.addEventListener('blur', () => {
+    state.keys.ArrowLeft = false;
+    state.keys.ArrowRight = false;
+  });
+
   requestAnimationFrame(gameLoop);
+}
+
+// Track movement keys and prevent their default page-scrolling behavior.
+function handleKeyDown(event) {
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault();
+    state.keys[event.key] = true;
+  }
+}
+
+function handleKeyUp(event) {
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    state.keys[event.key] = false;
+  }
 }
 
 // Advance the game and render each frame, limiting large tab-switch time jumps.
@@ -70,7 +100,39 @@ function gameLoop(timestamp) {
 
 // Gameplay updates will be added in later plan items.
 function update(dt) {
-  void dt;
+  updatePlayer(dt);
+  updateAi(dt);
+}
+
+// Move the paddle by elapsed time, then keep the entire paddle within the court.
+function updatePlayer(dt) {
+  if (state.keys.ArrowLeft) {
+    state.player.x -= state.player.speed * dt;
+  }
+  if (state.keys.ArrowRight) {
+    state.player.x += state.player.speed * dt;
+  }
+
+  state.player.x = Math.max(
+    0,
+    Math.min(state.player.x, state.canvas.width - state.player.width),
+  );
+}
+
+// Track the ball only outside the deadzone, with a frame step capped to avoid overshooting.
+function updateAi(dt) {
+  const aiCenter = state.ai.x + state.ai.width / 2;
+  const diff = state.ball.x - aiCenter;
+
+  if (Math.abs(diff) > state.ai.reactionDeadzone) {
+    const step = Math.min(Math.abs(diff), state.ai.speed * dt);
+    state.ai.x += Math.sign(diff) * step;
+  }
+
+  state.ai.x = Math.max(
+    0,
+    Math.min(state.ai.x, state.canvas.width - state.ai.width),
+  );
 }
 
 // Draw a black court with a dashed horizontal center line.
@@ -86,6 +148,16 @@ function render(context) {
   context.lineTo(state.canvas.width, state.canvas.height / 2);
   context.stroke();
   context.setLineDash([]);
+
+  // Draw solid paddles after the court markings for crisp, high-contrast shapes.
+  context.fillStyle = '#f5f5f5';
+  context.fillRect(state.ai.x, state.ai.y, state.ai.width, state.ai.height);
+  context.fillRect(
+    state.player.x,
+    state.player.y,
+    state.player.width,
+    state.player.height,
+  );
 }
 
 init();

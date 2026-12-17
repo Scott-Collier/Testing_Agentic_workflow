@@ -9,22 +9,36 @@
   </head>
   <body>
     <main id="game-container">
-      <!-- HUD: #ai-score and #player-score show scores; #status-text shows the match status. -->
+      <!-- HUD meta row shows level and cumulative score records. -->
       <header id="hud">
-        <span id="ai-score">0</span>
-        <span id="status-text">Press Start</span>
-        <span id="player-score">0</span>
+        <div id="hud-meta">
+          <span>Level: <span id="level-display">1</span></span>
+          <span>Total: <span id="total-score">0</span></span>
+          <span>High Score: <span id="high-score">0</span></span>
+        </div>
+        <!-- Score row shows the computer score, match status, and player score. -->
+        <div id="hud-scores">
+          <span id="ai-score">0</span>
+          <span id="status-text">Press Start</span>
+          <span id="player-score">0</span>
+        </div>
       </header>
 
       <!-- Game court rendered by the game script. -->
       <canvas id="game-canvas" width="480" height="640" aria-label="Pong game court">Your browser does not support HTML5 Canvas.</canvas>
 
-      <!-- Controls: #start-btn starts, #pause-btn pauses, #restart-btn restarts, and #mute-btn toggles sound. -->
+      <!-- Controls: Start, Pause, Reset, and Mute. -->
       <div id="controls">
         <button id="start-btn" type="button">Start</button>
         <button id="pause-btn" type="button">Pause</button>
-        <button id="restart-btn" type="button">Restart</button>
+        <button id="reset-btn" type="button">Reset</button>
         <button id="mute-btn" type="button" aria-pressed="false">Mute</button>
+      </div>
+
+      <!-- Level progression choices shown after winning a level. -->
+      <div id="level-prompt" hidden>
+        <button id="next-level-btn" type="button">Next Level</button>
+        <button id="quit-btn" type="button">Quit</button>
       </div>
     </main>
   </body>

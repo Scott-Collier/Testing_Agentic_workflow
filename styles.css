@@ -25,16 +25,27 @@ body {
   padding: 16px;
 }
 
-/* Keep scores at the edges and status text between them. */
+/* Stack level/record metadata above the current match scores. */
 #hud {
   display: flex;
   width: 100%;
-  justify-content: space-between;
+  flex-direction: column;
   align-items: center;
+  gap: 6px;
+}
+
+#hud-meta,
+#hud-scores {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
 }
 
 #ai-score,
-#player-score {
+#player-score,
+#level-display,
+#total-score,
+#high-score {
   font-variant-numeric: tabular-nums;
 }
 
@@ -57,7 +68,20 @@ body {
   gap: 8px;
 }
 
-#controls button {
+/* Center the level choice controls and allow them to wrap on narrow screens. */
+#level-prompt {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+#controls button,
+#level-prompt button {
   padding: 8px 14px;
   border: 1px solid #f5f5f5;
   background: #222;
@@ -66,11 +90,13 @@ body {
   cursor: pointer;
 }
 
-#controls button:hover {
+#controls button:hover,
+#level-prompt button:hover {
   background: #333;
 }
 
-#controls button:focus-visible {
+#controls button:focus-visible,
+#level-prompt button:focus-visible {
   outline: 2px solid #f5f5f5;
   outline-offset: 3px;
 }

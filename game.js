@@ -41,8 +41,9 @@ const dom = {
   statusText: null,
   startButton: null,
   pauseButton: null,
-  restartButton: null,
+  resetButton: null,
   muteButton: null,
+  levelPrompt: null,
 };
 
 let ctx = null;
@@ -71,8 +72,9 @@ function init() {
   dom.statusText = document.getElementById('status-text');
   dom.startButton = document.getElementById('start-btn');
   dom.pauseButton = document.getElementById('pause-btn');
-  dom.restartButton = document.getElementById('restart-btn');
+  dom.resetButton = document.getElementById('reset-btn');
   dom.muteButton = document.getElementById('mute-btn');
+  dom.levelPrompt = document.getElementById('level-prompt');
 
   if (
     !dom.aiScore
@@ -80,7 +82,7 @@ function init() {
     || !dom.statusText
     || !dom.startButton
     || !dom.pauseButton
-    || !dom.restartButton
+    || !dom.resetButton
     || !dom.muteButton
   ) {
     console.error('Unable to initialize Pong: required HUD or control elements were not found.');
@@ -107,7 +109,7 @@ function init() {
 
   dom.startButton.addEventListener('click', startGame);
   dom.pauseButton.addEventListener('click', togglePause);
-  dom.restartButton.addEventListener('click', startGame);
+  dom.resetButton.addEventListener('click', resetGame);
   dom.muteButton.addEventListener('click', toggleMute);
 
   window.addEventListener('keydown', handleKeyDown);
@@ -164,6 +166,26 @@ function startGame() {
   resetRound(1);
   state.mode = 'playing';
   dom.statusText.textContent = 'Playing';
+}
+
+// Reset to the menu with a stationary ball; unlike startGame, this does not begin play.
+function resetGame() {
+  state.mode = 'menu';
+  state.player.score = 0;
+  state.ai.score = 0;
+  state.player.x = (state.canvas.width - state.player.width) / 2;
+  state.ai.x = (state.canvas.width - state.ai.width) / 2;
+  state.ball.x = state.canvas.width / 2;
+  state.ball.y = state.canvas.height / 2;
+  state.ball.vx = 0;
+  state.ball.vy = 0;
+
+  updateScoreboard();
+  dom.statusText.textContent = 'Press Start';
+
+  if (dom.levelPrompt) {
+    dom.levelPrompt.hidden = true;
+  }
 }
 
 // Toggle only between active play and a paused match.

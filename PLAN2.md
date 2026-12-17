@@ -7,7 +7,7 @@ Status legend: `[TODO]` | `[IN PROGRESS]` | `[DONE]`
 - [DONE] 1.2 Update `game.js` so `#reset-btn` clears scores, resets to `menu` mode (waiting for `Start`), and does not auto-start the match.
 
 ## Phase 2: Total Score & Persistent High Score
-- [TODO] 2.1 Track `totalScore` across rallies/levels and `highScore` (loaded from and saved to `localStorage`) in `game.js`, updating the HUD whenever points are scored.
+- [DONE] 2.1 Track `totalScore` across rallies/levels and `highScore` (loaded from and saved to `localStorage`) in `game.js`, updating the HUD whenever points are scored.
 
 ## Phase 3: Level Progression & Difficulty Scaling
 - [TODO] 3.1 Add `level` state and difficulty scaling in `game.js` (smaller player paddle width, faster ball `baseSpeed`, and faster AI `speed` per level).

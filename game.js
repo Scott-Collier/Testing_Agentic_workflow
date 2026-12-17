@@ -7,6 +7,7 @@ const WINNING_SCORE = 7;
 const PADDLE_MARGIN = 20;
 const MAX_BOUNCE_ANGLE = Math.PI / 3;
 const BALL_SPEED_INCREMENT = 20;
+const HIGH_SCORE_KEY = 'vanilla_pong_high_score';
 
 // Central game state; later phases will populate gameplay and input behavior.
 const state = {
@@ -32,12 +33,16 @@ const state = {
     maxSpeed: 640,
   },
   keys: { ArrowLeft: false, ArrowRight: false },
+  totalScore: 0,
+  highScore: 0,
   winningScore: WINNING_SCORE,
 };
 
 const dom = {
   aiScore: null,
   playerScore: null,
+  totalScore: null,
+  highScore: null,
   statusText: null,
   startButton: null,
   pauseButton: null,
@@ -69,6 +74,8 @@ function init() {
 
   dom.aiScore = document.getElementById('ai-score');
   dom.playerScore = document.getElementById('player-score');
+  dom.totalScore = document.getElementById('total-score');
+  dom.highScore = document.getElementById('high-score');
   dom.statusText = document.getElementById('status-text');
   dom.startButton = document.getElementById('start-btn');
   dom.pauseButton = document.getElementById('pause-btn');
@@ -79,6 +86,8 @@ function init() {
   if (
     !dom.aiScore
     || !dom.playerScore
+    || !dom.totalScore
+    || !dom.highScore
     || !dom.statusText
     || !dom.startButton
     || !dom.pauseButton
@@ -104,6 +113,7 @@ function init() {
   state.ball.vx = state.ball.baseSpeed * 0.6;
   state.ball.vy = state.ball.baseSpeed * 0.8;
 
+  state.highScore = loadHighScore();
   updateScoreboard();
   dom.statusText.textContent = 'Press Start';
 
@@ -173,6 +183,7 @@ function resetGame() {
   state.mode = 'menu';
   state.player.score = 0;
   state.ai.score = 0;
+  state.totalScore = 0;
   state.player.x = (state.canvas.width - state.player.width) / 2;
   state.ai.x = (state.canvas.width - state.ai.width) / 2;
   state.ball.x = state.canvas.width / 2;
@@ -311,6 +322,28 @@ function updateAi(dt) {
 function updateScoreboard() {
   dom.aiScore.textContent = String(state.ai.score);
   dom.playerScore.textContent = String(state.player.score);
+  dom.totalScore.textContent = String(state.totalScore);
+  dom.highScore.textContent = String(state.highScore);
+}
+
+// Keep storage failures explicit while allowing the game to continue with a zero score.
+function loadHighScore() {
+  try {
+    const storedScore = localStorage.getItem(HIGH_SCORE_KEY);
+    const parsedScore = parseInt(storedScore, 10);
+    return Number.isNaN(parsedScore) || parsedScore < 0 ? 0 : parsedScore;
+  } catch (error) {
+    console.error('Unable to load high score from localStorage:', error);
+    return 0;
+  }
+}
+
+function saveHighScore(score) {
+  try {
+    localStorage.setItem(HIGH_SCORE_KEY, String(score));
+  } catch (error) {
+    console.error('Unable to save high score to localStorage:', error);
+  }
 }
 
 // Start the next rally from center with a fresh, slightly angled base-speed serve.
@@ -344,6 +377,12 @@ function updateBall(dt) {
   // Award points only after the whole ball passes an end line, then reset the rally.
   if (state.ball.y + state.ball.radius < 0) {
     state.player.score += 1;
+    // Total score accumulates across matches; high score persists across page loads.
+    state.totalScore += 1;
+    if (state.totalScore > state.highScore) {
+      state.highScore = state.totalScore;
+      saveHighScore(state.highScore);
+    }
     updateScoreboard();
     playSound('score');
     if (state.player.score >= state.winningScore) {

@@ -35,8 +35,20 @@ const state = {
   winningScore: WINNING_SCORE,
 };
 
+const dom = {
+  aiScore: null,
+  playerScore: null,
+  statusText: null,
+  startButton: null,
+  pauseButton: null,
+  restartButton: null,
+  muteButton: null,
+};
+
 let ctx = null;
 let lastTime = null;
+let audioCtx = null;
+let isMuted = false;
 
 // Find and size the court before starting the animation loop.
 function init() {
@@ -51,6 +63,27 @@ function init() {
 
   if (!ctx) {
     console.error('Unable to initialize Pong: 2D canvas context is unavailable.');
+    return;
+  }
+
+  dom.aiScore = document.getElementById('ai-score');
+  dom.playerScore = document.getElementById('player-score');
+  dom.statusText = document.getElementById('status-text');
+  dom.startButton = document.getElementById('start-btn');
+  dom.pauseButton = document.getElementById('pause-btn');
+  dom.restartButton = document.getElementById('restart-btn');
+  dom.muteButton = document.getElementById('mute-btn');
+
+  if (
+    !dom.aiScore
+    || !dom.playerScore
+    || !dom.statusText
+    || !dom.startButton
+    || !dom.pauseButton
+    || !dom.restartButton
+    || !dom.muteButton
+  ) {
+    console.error('Unable to initialize Pong: required HUD or control elements were not found.');
     return;
   }
 
@@ -69,6 +102,14 @@ function init() {
   state.ball.vx = state.ball.baseSpeed * 0.6;
   state.ball.vy = state.ball.baseSpeed * 0.8;
 
+  updateScoreboard();
+  dom.statusText.textContent = 'Press Start';
+
+  dom.startButton.addEventListener('click', startGame);
+  dom.pauseButton.addEventListener('click', togglePause);
+  dom.restartButton.addEventListener('click', startGame);
+  dom.muteButton.addEventListener('click', toggleMute);
+
   window.addEventListener('keydown', handleKeyDown);
   window.addEventListener('keyup', handleKeyUp);
   // Clear held keys when the page loses focus so the paddle cannot get stuck moving.
@@ -85,6 +126,11 @@ function handleKeyDown(event) {
   if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
     event.preventDefault();
     state.keys[event.key] = true;
+  } else if (event.key === ' ') {
+    event.preventDefault();
+    togglePause();
+  } else if (event.key === 'p' || event.key === 'P') {
+    togglePause();
   }
 }
 
@@ -106,8 +152,103 @@ function gameLoop(timestamp) {
   requestAnimationFrame(gameLoop);
 }
 
-// Gameplay updates will be added in later plan items.
+// Start or restart a match with fresh scores, paddle positions, and serve.
+function startGame() {
+  state.player.score = 0;
+  state.ai.score = 0;
+  state.ai.x = (state.canvas.width - state.ai.width) / 2;
+  state.ai.y = PADDLE_MARGIN;
+  state.player.x = (state.canvas.width - state.player.width) / 2;
+  state.player.y = state.canvas.height - PADDLE_MARGIN - state.player.height;
+  updateScoreboard();
+  resetRound(1);
+  state.mode = 'playing';
+  dom.statusText.textContent = 'Playing';
+}
+
+// Toggle only between active play and a paused match.
+function togglePause() {
+  if (state.mode === 'playing') {
+    state.mode = 'paused';
+    dom.statusText.textContent = 'Paused';
+  } else if (state.mode === 'paused') {
+    state.mode = 'playing';
+    dom.statusText.textContent = 'Playing';
+  }
+}
+
+// End the match and publish the winner in the HUD.
+function endGame(winnerLabel) {
+  state.mode = 'gameover';
+  dom.statusText.textContent = `${winnerLabel} Wins!`;
+}
+
+// Keep the mute state reflected in the button's accessible and visible labels.
+function toggleMute() {
+  isMuted = !isMuted;
+  dom.muteButton.setAttribute('aria-pressed', String(isMuted));
+  dom.muteButton.textContent = isMuted ? 'Unmute' : 'Mute';
+}
+
+// Lazily create Web Audio nodes so unsupported browsers and muted games stay silent.
+function playSound(type) {
+  if (isMuted) {
+    return;
+  }
+
+  const soundSettings = {
+    paddle: { frequency: 440, duration: 0.06 },
+    wall: { frequency: 300, duration: 0.05 },
+    score: { frequency: 200, duration: 0.14 },
+  };
+  const sound = soundSettings[type];
+
+  if (!sound) {
+    console.error(`Unknown sound type: ${type}`);
+    return;
+  }
+
+  if (!audioCtx) {
+    const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+
+    if (!AudioContextConstructor) {
+      return;
+    }
+
+    audioCtx = new AudioContextConstructor();
+  }
+
+  if (audioCtx.state === 'suspended') {
+    const resumeResult = audioCtx.resume();
+    if (resumeResult && typeof resumeResult.catch === 'function') {
+      resumeResult.catch(error => {
+        console.error('Unable to resume audio context:', error);
+      });
+    }
+  }
+
+  const now = audioCtx.currentTime;
+  const oscillator = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  oscillator.frequency.setValueAtTime(sound.frequency, now);
+
+  // Ramp up briefly, then fade to near silence before the oscillator stops.
+  gain.gain.setValueAtTime(0, now);
+  gain.gain.linearRampToValueAtTime(0.15, now + 0.005);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + sound.duration);
+
+  oscillator.connect(gain);
+  gain.connect(audioCtx.destination);
+  oscillator.start(now);
+  oscillator.stop(now + sound.duration);
+}
+
+// Do not advance entities while the match is in a menu, paused, or gameover state.
 function update(dt) {
+  if (state.mode !== 'playing') {
+    return;
+  }
+
   updatePlayer(dt);
   updateAi(dt);
   updateBall(dt);
@@ -144,6 +285,23 @@ function updateAi(dt) {
   );
 }
 
+// Keep the visible HUD scores synchronized with the game state.
+function updateScoreboard() {
+  dom.aiScore.textContent = String(state.ai.score);
+  dom.playerScore.textContent = String(state.player.score);
+}
+
+// Start the next rally from center with a fresh, slightly angled base-speed serve.
+function resetRound(serveDirection) {
+  const serveSide = Math.random() < 0.5 ? -1 : 1;
+  const angle = serveSide * (0.05 + Math.random() * 0.4);
+
+  state.ball.x = state.canvas.width / 2;
+  state.ball.y = state.canvas.height / 2;
+  state.ball.vx = state.ball.baseSpeed * Math.sin(angle);
+  state.ball.vy = serveDirection * state.ball.baseSpeed * Math.cos(angle);
+}
+
 // Advance the ball by its velocity scaled to the elapsed frame time.
 function updateBall(dt) {
   state.ball.x += state.ball.vx * dt;
@@ -153,10 +311,35 @@ function updateBall(dt) {
   if (state.ball.x - state.ball.radius <= 0) {
     state.ball.x = state.ball.radius;
     state.ball.vx = Math.abs(state.ball.vx);
+    playSound('wall');
   }
   if (state.ball.x + state.ball.radius >= state.canvas.width) {
     state.ball.x = state.canvas.width - state.ball.radius;
     state.ball.vx = -Math.abs(state.ball.vx);
+    playSound('wall');
+  }
+
+  // Award points only after the whole ball passes an end line, then reset the rally.
+  if (state.ball.y + state.ball.radius < 0) {
+    state.player.score += 1;
+    updateScoreboard();
+    playSound('score');
+    if (state.player.score >= state.winningScore) {
+      endGame('Player');
+    } else {
+      resetRound(1);
+    }
+    return;
+  } else if (state.ball.y - state.ball.radius > state.canvas.height) {
+    state.ai.score += 1;
+    updateScoreboard();
+    playSound('score');
+    if (state.ai.score >= state.winningScore) {
+      endGame('Computer');
+    } else {
+      resetRound(-1);
+    }
+    return;
   }
 
   checkPaddleCollision(state.player, -1);
@@ -200,6 +383,7 @@ function checkPaddleCollision(paddle, bounceDirection) {
 
   state.ball.vx = nextSpeed * Math.sin(angle);
   state.ball.vy = bounceDirection * nextSpeed * Math.cos(angle);
+  playSound('paddle');
 }
 
 // Draw a black court with a dashed horizontal center line.
@@ -237,6 +421,27 @@ function render(context) {
   );
   context.fillStyle = '#f5f5f5';
   context.fill();
+
+  // Dim inactive states and show the prompt appropriate to the current match state.
+  if (state.mode !== 'playing') {
+    let prompt = 'Press Start';
+
+    if (state.mode === 'paused') {
+      prompt = 'Paused';
+    } else if (state.mode === 'gameover') {
+      prompt = state.player.score >= state.winningScore
+        ? 'Player Wins! Press Restart'
+        : 'Computer Wins! Press Restart';
+    }
+
+    context.fillStyle = 'rgba(0, 0, 0, 0.65)';
+    context.fillRect(0, 0, state.canvas.width, state.canvas.height);
+    context.fillStyle = '#f5f5f5';
+    context.font = '24px system-ui, sans-serif';
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText(prompt, state.canvas.width / 2, state.canvas.height / 2);
+  }
 }
 
 init();

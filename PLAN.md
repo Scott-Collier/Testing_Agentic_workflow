@@ -22,9 +22,9 @@ Status legend: `[TODO]` | `[IN PROGRESS]` | `[DONE]`
 - [DONE] 3.4 Increment ball speed slightly on paddle hits up to a defined maximum speed.
 
 ## Phase 4: Scoring, Match States, and Polish
-- [TODO] 4.1 Detect top and bottom out-of-bounds scoring, update player and computer scores, and reset the ball for the next rally.
-- [TODO] 4.2 Add `menu`, `playing`, `paused` (`Space` or `P` key), and `gameover` states with a restart option when a player reaches the winning score.
-- [TODO] 4.3 Add optional simple sound effects using the Web Audio API (paddle hit, wall bounce, score) with a mute toggle.
+- [DONE] 4.1 Detect top and bottom out-of-bounds scoring, update player and computer scores, and reset the ball for the next rally.
+- [DONE] 4.2 Add `menu`, `playing`, `paused` (`Space` or `P` key), and `gameover` states with a restart option when a player reaches the winning score.
+- [DONE] 4.3 Add optional simple sound effects using the Web Audio API (paddle hit, wall bounce, score) with a mute toggle.
 
 ## Phase 5: Deployment to GitHub Pages
 - [TODO] 5.1 Push `index.html`, `styles.css`, and `game.js` to the `main` branch of `Testing_Agentic_workflow`.

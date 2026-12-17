@@ -17,7 +17,7 @@ Status legend: `[TODO]` | `[IN PROGRESS]` | `[DONE]`
 - [DONE] 4.1 Position the ball at the AI paddle at the start of each game/round and run a `3, 2, 1` countdown before launching the ball toward the player.
 
 ## Phase 5: Win & Lose Audio Jingles
-- [TODO] 5.1 Add short (< 5s) Web Audio API melodies in `game.js` for winning a level (upbeat jingle) and losing (disappointing jingle), respecting the mute toggle.
+- [DONE] 5.1 Add short (< 5s) Web Audio API melodies in `game.js` for winning a level (upbeat jingle) and losing (disappointing jingle), respecting the mute toggle.
 
 ## Phase 6: Deployment
-- [TODO] 6.1 Commit and push all updated files to `main` and verify the live GitHub Pages URL.
+- [DONE] 6.1 Commit and push all updated files to `main` and verify the live GitHub Pages URL.

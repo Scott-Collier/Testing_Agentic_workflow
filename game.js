@@ -259,9 +259,13 @@ function endGame(winnerLabel) {
   if (winnerLabel === 'Player') {
     dom.statusText.textContent = `Level ${state.level} Complete!`;
     dom.levelPrompt.hidden = false;
+    playJingle('win');
   } else {
     dom.statusText.textContent = 'Computer Wins!';
     dom.levelPrompt.hidden = true;
+    if (winnerLabel === 'Computer') {
+      playJingle('lose');
+    }
   }
 }
 
@@ -270,6 +274,30 @@ function toggleMute() {
   isMuted = !isMuted;
   dom.muteButton.setAttribute('aria-pressed', String(isMuted));
   dom.muteButton.textContent = isMuted ? 'Unmute' : 'Mute';
+}
+
+// Lazily create and resume one shared AudioContext for effects and jingles.
+function getAudioContext() {
+  if (!audioCtx) {
+    const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+
+    if (!AudioContextConstructor) {
+      return null;
+    }
+
+    audioCtx = new AudioContextConstructor();
+  }
+
+  if (audioCtx.state === 'suspended') {
+    const resumeResult = audioCtx.resume();
+    if (resumeResult && typeof resumeResult.catch === 'function') {
+      resumeResult.catch(error => {
+        console.error('Unable to resume audio context:', error);
+      });
+    }
+  }
+
+  return audioCtx;
 }
 
 // Lazily create Web Audio nodes so unsupported browsers and muted games stay silent.
@@ -290,28 +318,14 @@ function playSound(type) {
     return;
   }
 
-  if (!audioCtx) {
-    const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
-
-    if (!AudioContextConstructor) {
-      return;
-    }
-
-    audioCtx = new AudioContextConstructor();
+  const context = getAudioContext();
+  if (!context) {
+    return;
   }
 
-  if (audioCtx.state === 'suspended') {
-    const resumeResult = audioCtx.resume();
-    if (resumeResult && typeof resumeResult.catch === 'function') {
-      resumeResult.catch(error => {
-        console.error('Unable to resume audio context:', error);
-      });
-    }
-  }
-
-  const now = audioCtx.currentTime;
-  const oscillator = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
+  const now = context.currentTime;
+  const oscillator = context.createOscillator();
+  const gain = context.createGain();
   oscillator.frequency.setValueAtTime(sound.frequency, now);
 
   // Ramp up briefly, then fade to near silence before the oscillator stops.
@@ -320,9 +334,60 @@ function playSound(type) {
   gain.gain.exponentialRampToValueAtTime(0.001, now + sound.duration);
 
   oscillator.connect(gain);
-  gain.connect(audioCtx.destination);
+  gain.connect(context.destination);
   oscillator.start(now);
   oscillator.stop(now + sound.duration);
+}
+
+// Schedule the full melody on one audio timeline; the mute check precedes context creation.
+function playJingle(type) {
+  if (isMuted) {
+    return;
+  }
+
+  const sequences = {
+    win: [
+      [523.25, 0.12],
+      [659.25, 0.12],
+      [783.99, 0.12],
+      [1046.5, 0.28],
+    ],
+    lose: [
+      [392.0, 0.18],
+      [349.23, 0.18],
+      [329.63, 0.18],
+      [261.63, 0.35],
+    ],
+  };
+  const notes = sequences[type];
+
+  if (!notes) {
+    console.error(`Unknown jingle type: ${type}`);
+    return;
+  }
+
+  const context = getAudioContext();
+  if (!context) {
+    return;
+  }
+
+  let noteStartTime = context.currentTime;
+  for (const [frequency, duration] of notes) {
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+
+    oscillator.frequency.setValueAtTime(frequency, noteStartTime);
+    gain.gain.setValueAtTime(0, noteStartTime);
+    gain.gain.linearRampToValueAtTime(0.15, noteStartTime + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.001, noteStartTime + duration);
+
+    oscillator.connect(gain);
+    gain.connect(context.destination);
+    oscillator.start(noteStartTime);
+    oscillator.stop(noteStartTime + duration);
+
+    noteStartTime += duration;
+  }
 }
 
 // Do not advance entities while the match is in a menu, paused, or gameover state.

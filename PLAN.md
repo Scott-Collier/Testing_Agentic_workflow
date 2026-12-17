@@ -7,8 +7,8 @@ Status legend: `[TODO]` | `[IN PROGRESS]` | `[DONE]`
 
 ## Phase 1: Repository and Skeleton
 - [DONE] 1.1 Create `index.html` with a `<canvas>` element, basic HUD/controls container, and `<script src="game.js" defer></script>`.
-- [TODO] 1.2 Create `styles.css` to centre the game on screen with clean contrast and fixed or aspect-locked canvas sizing.
-- [TODO] 1.3 Create `game.js` with the `state` object and a basic `requestAnimationFrame` loop that clears and renders an empty court.
+- [DONE] 1.2 Create `styles.css` to centre the game on screen with clean contrast and fixed or aspect-locked canvas sizing.
+- [DONE] 1.3 Create `game.js` with the `state` object and a basic `requestAnimationFrame` loop that clears and renders an empty court.
 
 ## Phase 2: Paddles and Controls
 - [TODO] 2.1 Render the player paddle (bottom) and computer paddle (top) on the canvas.

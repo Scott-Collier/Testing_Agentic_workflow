@@ -4,6 +4,13 @@
 const CANVAS_WIDTH = 480;
 const CANVAS_HEIGHT = 640;
 const WINNING_SCORE = 7;
+const BASE_PADDLE_WIDTH = 90;
+const MIN_PADDLE_WIDTH = 40;
+const PADDLE_WIDTH_STEP = 10;
+const BASE_BALL_SPEED = 320;
+const BALL_SPEED_LEVEL_STEP = 40;
+const BASE_AI_SPEED = 300;
+const AI_SPEED_LEVEL_STEP = 35;
 const PADDLE_MARGIN = 20;
 const MAX_BOUNCE_ANGLE = Math.PI / 3;
 const BALL_SPEED_INCREMENT = 20;
@@ -12,14 +19,22 @@ const HIGH_SCORE_KEY = 'vanilla_pong_high_score';
 // Central game state; later phases will populate gameplay and input behavior.
 const state = {
   mode: 'menu',
+  level: 1,
   canvas: { width: CANVAS_WIDTH, height: CANVAS_HEIGHT },
-  player: { x: 0, y: 0, width: 90, height: 14, speed: 420, score: 0 },
+  player: {
+    x: 0,
+    y: 0,
+    width: BASE_PADDLE_WIDTH,
+    height: 14,
+    speed: 420,
+    score: 0,
+  },
   ai: {
     x: 0,
     y: 0,
     width: 90,
     height: 14,
-    speed: 320,
+    speed: BASE_AI_SPEED,
     reactionDeadzone: 12,
     score: 0,
   },
@@ -29,7 +44,7 @@ const state = {
     radius: 8,
     vx: 0,
     vy: 0,
-    baseSpeed: 320,
+    baseSpeed: BASE_BALL_SPEED,
     maxSpeed: 640,
   },
   keys: { ArrowLeft: false, ArrowRight: false },
@@ -43,12 +58,15 @@ const dom = {
   playerScore: null,
   totalScore: null,
   highScore: null,
+  levelDisplay: null,
   statusText: null,
   startButton: null,
   pauseButton: null,
   resetButton: null,
   muteButton: null,
   levelPrompt: null,
+  nextLevelButton: null,
+  quitButton: null,
 };
 
 let ctx = null;
@@ -76,23 +94,30 @@ function init() {
   dom.playerScore = document.getElementById('player-score');
   dom.totalScore = document.getElementById('total-score');
   dom.highScore = document.getElementById('high-score');
+  dom.levelDisplay = document.getElementById('level-display');
   dom.statusText = document.getElementById('status-text');
   dom.startButton = document.getElementById('start-btn');
   dom.pauseButton = document.getElementById('pause-btn');
   dom.resetButton = document.getElementById('reset-btn');
   dom.muteButton = document.getElementById('mute-btn');
   dom.levelPrompt = document.getElementById('level-prompt');
+  dom.nextLevelButton = document.getElementById('next-level-btn');
+  dom.quitButton = document.getElementById('quit-btn');
 
   if (
     !dom.aiScore
     || !dom.playerScore
     || !dom.totalScore
     || !dom.highScore
+    || !dom.levelDisplay
     || !dom.statusText
     || !dom.startButton
     || !dom.pauseButton
     || !dom.resetButton
     || !dom.muteButton
+    || !dom.levelPrompt
+    || !dom.nextLevelButton
+    || !dom.quitButton
   ) {
     console.error('Unable to initialize Pong: required HUD or control elements were not found.');
     return;
@@ -100,6 +125,8 @@ function init() {
 
   canvas.width = state.canvas.width;
   canvas.height = state.canvas.height;
+
+  applyLevelDifficulty(state.level);
 
   // Center each paddle horizontally and place it the same margin from its edge.
   state.ai.x = (state.canvas.width - state.ai.width) / 2;
@@ -121,6 +148,8 @@ function init() {
   dom.pauseButton.addEventListener('click', togglePause);
   dom.resetButton.addEventListener('click', resetGame);
   dom.muteButton.addEventListener('click', toggleMute);
+  dom.nextLevelButton.addEventListener('click', nextLevel);
+  dom.quitButton.addEventListener('click', resetGame);
 
   window.addEventListener('keydown', handleKeyDown);
   window.addEventListener('keyup', handleKeyUp);
@@ -168,6 +197,7 @@ function gameLoop(timestamp) {
 function startGame() {
   state.player.score = 0;
   state.ai.score = 0;
+  applyLevelDifficulty(state.level);
   state.ai.x = (state.canvas.width - state.ai.width) / 2;
   state.ai.y = PADDLE_MARGIN;
   state.player.x = (state.canvas.width - state.player.width) / 2;
@@ -176,6 +206,14 @@ function startGame() {
   resetRound(1);
   state.mode = 'playing';
   dom.statusText.textContent = 'Playing';
+  dom.levelPrompt.hidden = true;
+}
+
+// Advance difficulty only after a completed level, then start the next match.
+function nextLevel() {
+  dom.levelPrompt.hidden = true;
+  state.level += 1;
+  startGame();
 }
 
 // Reset to the menu with a stationary ball; unlike startGame, this does not begin play.
@@ -184,6 +222,8 @@ function resetGame() {
   state.player.score = 0;
   state.ai.score = 0;
   state.totalScore = 0;
+  state.level = 1;
+  applyLevelDifficulty(state.level);
   state.player.x = (state.canvas.width - state.player.width) / 2;
   state.ai.x = (state.canvas.width - state.ai.width) / 2;
   state.ball.x = state.canvas.width / 2;
@@ -210,10 +250,17 @@ function togglePause() {
   }
 }
 
-// End the match and publish the winner in the HUD.
+// Offer progression after a player win; a computer win keeps progression hidden.
 function endGame(winnerLabel) {
   state.mode = 'gameover';
-  dom.statusText.textContent = `${winnerLabel} Wins!`;
+
+  if (winnerLabel === 'Player') {
+    dom.statusText.textContent = `Level ${state.level} Complete!`;
+    dom.levelPrompt.hidden = false;
+  } else {
+    dom.statusText.textContent = 'Computer Wins!';
+    dom.levelPrompt.hidden = true;
+  }
 }
 
 // Keep the mute state reflected in the button's accessible and visible labels.
@@ -287,6 +334,19 @@ function update(dt) {
   updateBall(dt);
 }
 
+// Scale difficulty from the level baseline while clamping paddle width to a playable minimum.
+function applyLevelDifficulty(level) {
+  const levelOffset = level - 1;
+
+  state.player.width = Math.max(
+    MIN_PADDLE_WIDTH,
+    BASE_PADDLE_WIDTH - levelOffset * PADDLE_WIDTH_STEP,
+  );
+  state.ball.baseSpeed = BASE_BALL_SPEED + levelOffset * BALL_SPEED_LEVEL_STEP;
+  state.ball.maxSpeed = Math.max(640, state.ball.baseSpeed + 200);
+  state.ai.speed = BASE_AI_SPEED + levelOffset * AI_SPEED_LEVEL_STEP;
+}
+
 // Move the paddle by elapsed time, then keep the entire paddle within the court.
 function updatePlayer(dt) {
   if (state.keys.ArrowLeft) {
@@ -324,6 +384,7 @@ function updateScoreboard() {
   dom.playerScore.textContent = String(state.player.score);
   dom.totalScore.textContent = String(state.totalScore);
   dom.highScore.textContent = String(state.highScore);
+  dom.levelDisplay.textContent = String(state.level);
 }
 
 // Keep storage failures explicit while allowing the game to continue with a zero score.
@@ -491,8 +552,8 @@ function render(context) {
       prompt = 'Paused';
     } else if (state.mode === 'gameover') {
       prompt = state.player.score >= state.winningScore
-        ? 'Player Wins! Press Restart'
-        : 'Computer Wins! Press Restart';
+        ? `Level ${state.level} Complete!`
+        : 'Computer Wins!';
     }
 
     context.fillStyle = 'rgba(0, 0, 0, 0.65)';

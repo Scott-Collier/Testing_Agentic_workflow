@@ -14,7 +14,7 @@ Status legend: `[TODO]` | `[IN PROGRESS]` | `[DONE]`
 - [DONE] 3.2 On winning a level, prompt the player to choose `Next Level` (advances level and starts next match) or `Quit` (returns to `menu` / resets run).
 
 ## Phase 4: AI Serve & 3-2-1 Countdown
-- [TODO] 4.1 Position the ball at the AI paddle at the start of each game/round and run a `3, 2, 1` countdown before launching the ball toward the player.
+- [DONE] 4.1 Position the ball at the AI paddle at the start of each game/round and run a `3, 2, 1` countdown before launching the ball toward the player.
 
 ## Phase 5: Win & Lose Audio Jingles
 - [TODO] 5.1 Add short (< 5s) Web Audio API melodies in `game.js` for winning a level (upbeat jingle) and losing (disappointing jingle), respecting the mute toggle.

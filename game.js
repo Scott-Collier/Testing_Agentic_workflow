@@ -50,6 +50,7 @@ const state = {
   keys: { ArrowLeft: false, ArrowRight: false },
   totalScore: 0,
   highScore: 0,
+  countdownTimer: 0,
   winningScore: WINNING_SCORE,
 };
 
@@ -203,7 +204,7 @@ function startGame() {
   state.player.x = (state.canvas.width - state.player.width) / 2;
   state.player.y = state.canvas.height - PADDLE_MARGIN - state.player.height;
   updateScoreboard();
-  resetRound(1);
+  resetRound();
   state.mode = 'playing';
   dom.statusText.textContent = 'Playing';
   dom.levelPrompt.hidden = true;
@@ -223,6 +224,7 @@ function resetGame() {
   state.ai.score = 0;
   state.totalScore = 0;
   state.level = 1;
+  state.countdownTimer = 0;
   applyLevelDifficulty(state.level);
   state.player.x = (state.canvas.width - state.player.width) / 2;
   state.ai.x = (state.canvas.width - state.ai.width) / 2;
@@ -330,6 +332,15 @@ function update(dt) {
   }
 
   updatePlayer(dt);
+  // Keep the player responsive while AI and ball movement wait for the serve countdown.
+  if (state.countdownTimer > 0) {
+    state.countdownTimer = Math.max(0, state.countdownTimer - dt);
+    if (state.countdownTimer === 0) {
+      launchBall();
+    }
+    return;
+  }
+
   updateAi(dt);
   updateBall(dt);
 }
@@ -407,15 +418,21 @@ function saveHighScore(score) {
   }
 }
 
-// Start the next rally from center with a fresh, slightly angled base-speed serve.
-function resetRound(serveDirection) {
-  const serveSide = Math.random() < 0.5 ? -1 : 1;
-  const angle = serveSide * (0.05 + Math.random() * 0.4);
+// Stage the ball below the AI paddle so each new rally visibly counts down before serving.
+function resetRound() {
+  state.ball.x = state.ai.x + state.ai.width / 2;
+  state.ball.y = state.ai.y + state.ai.height + state.ball.radius + 2;
+  state.ball.vx = 0;
+  state.ball.vy = 0;
+  state.countdownTimer = 3;
+}
 
-  state.ball.x = state.canvas.width / 2;
-  state.ball.y = state.canvas.height / 2;
+// Launch downward toward the player with a randomized horizontal serve angle.
+function launchBall() {
+  const angle = Math.random() * 0.9 - 0.45;
+
   state.ball.vx = state.ball.baseSpeed * Math.sin(angle);
-  state.ball.vy = serveDirection * state.ball.baseSpeed * Math.cos(angle);
+  state.ball.vy = state.ball.baseSpeed * Math.cos(angle);
 }
 
 // Advance the ball by its velocity scaled to the elapsed frame time.
@@ -449,7 +466,7 @@ function updateBall(dt) {
     if (state.player.score >= state.winningScore) {
       endGame('Player');
     } else {
-      resetRound(1);
+      resetRound();
     }
     return;
   } else if (state.ball.y - state.ball.radius > state.canvas.height) {
@@ -459,7 +476,7 @@ function updateBall(dt) {
     if (state.ai.score >= state.winningScore) {
       endGame('Computer');
     } else {
-      resetRound(-1);
+      resetRound();
     }
     return;
   }
@@ -563,6 +580,18 @@ function render(context) {
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.fillText(prompt, state.canvas.width / 2, state.canvas.height / 2);
+  }
+
+  if (state.mode === 'playing' && state.countdownTimer > 0) {
+    context.fillStyle = '#f5f5f5';
+    context.font = 'bold 64px system-ui, sans-serif';
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText(
+      String(Math.ceil(state.countdownTimer)),
+      state.canvas.width / 2,
+      state.canvas.height / 2,
+    );
   }
 }
 
